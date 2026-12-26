@@ -14,7 +14,7 @@ Throttling:
   write transactions; this script writes one row at a time.
 
 Usage [VPS]:
-    cd /srv/apps/visual-hn
+    cd /srv/apps/hcker-news-plus
     .venv/bin/python scripts/backfill_placeholders.py [--dry-run] [--limit N]
 
 Progress is logged to stdout; interrupting (Ctrl-C) is safe.

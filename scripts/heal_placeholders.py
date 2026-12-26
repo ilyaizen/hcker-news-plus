@@ -15,10 +15,10 @@ import asyncio
 import sqlite3
 import sys
 
-sys.path.insert(0, "/srv/apps/visual-hn")
+sys.path.insert(0, "/srv/apps/hcker-news-plus")
 from metadata import fetch_metadata
 
-DB = "/srv/apps/visual-hn/visual_hn.db"
+DB = "/srv/apps/hcker-news-plus/hcker_news_plus.db"
 BATCH_CONCURRENCY = 3
 
 

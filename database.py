@@ -13,7 +13,7 @@ logger = logging.getLogger(__name__)
 
 DATABASE_URL = URL.create(
     "sqlite+aiosqlite",
-    database="visual_hn.db",
+    database="hcker_news_plus.db",
 )
 
 # Set echo=False to reduce SQLAlchemy query logging noise

@@ -147,7 +147,7 @@ async def lifespan(app: FastAPI) -> AsyncGenerator:
     logger.info("Application shutdown complete.")
 
 
-app = FastAPI(title="Visual-HN", lifespan=lifespan)
+app = FastAPI(title="hcker.news+", lifespan=lifespan)
 
 # ── Rate limiting ──────────────────────────────────────────────────────────
 from slowapi.middleware import SlowAPIMiddleware
@@ -168,9 +168,9 @@ async def rate_limit_handler(request: Request, exc: RateLimitExceeded):
 app.mount("/static", StaticFiles(directory="static"), name="static")
 if EXTENSION_DIR.exists():
     app.mount(
-        "/visual-hn-previews",
+        "/hcker-news-plus-previews",
         StaticFiles(directory=str(EXTENSION_DIR)),
-        name="visual_hn_previews",
+        name="hcker_news_plus_previews",
     )
 
 # Register hcker.news proxy routes

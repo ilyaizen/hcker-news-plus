@@ -37,7 +37,7 @@ Settings sync via `chrome.storage.sync` and apply live.
 
 ## Highlights
 
-- Uses the Visual-HN API to map HN item IDs to images
+- Uses the hcker.news+ API to map HN item IDs to images
 - Prefers remote `og:image` URLs when available
 - Falls back to a stored screenshot only when needed
 - Dedupe-safe and idempotent for infinite scroll / client navigation

@@ -35,8 +35,8 @@ def _get_feed_enrichment():
 
 
 HCKER_NEWS_ORIGIN = "https://hcker.news"
-EXTENSION_DIR = Path(__file__).parent / "visual-hn-previews"
-PREVIEW_RUNTIME_VERSION = "20261212-v63"
+EXTENSION_DIR = Path(__file__).parent / "hcker-news-plus-previews"
+PREVIEW_RUNTIME_VERSION = "20261226-v64"
 
 # ── Simple TTL cache for upstream fetches ──────────────────────────────────
 # Avoids re-fetching hcker.news on every single request.  Two-tier TTL:
@@ -250,13 +250,13 @@ def rewrite_proxy_header(html: str) -> str:
     links_container = container.find(class_="header-links")
     if links_container:
         existing_github = links_container.find(
-            "a", href=re.compile(r"github\.com/ilyaizen/visual-hn")
+            "a", href=re.compile(r"github\.com/ilyaizen/hcker-news-plus")
         )
         if not existing_github:
             about_link = links_container.find("a", href="/about")
             github_link = soup.new_tag(
                 "a",
-                href="https://github.com/ilyaizen/visual-hn/",
+                href="https://github.com/ilyaizen/hcker-news-plus/",
                 attrs={
                     "class": "vhn-github-link",
                     "target": "_blank",
@@ -294,7 +294,7 @@ def rewrite_meta_tags(html: str) -> str:
     # Tags keyed by property/name → new content. Keys not found are skipped.
     tag_map = {
         # Open Graph
-        ("property", "og:site_name"): "VHN",
+        ("property", "og:site_name"): "hcker.news+",
         ("property", "og:title"): VHN_TITLE,
         ("property", "og:description"): VHN_DESC,
         ("property", "og:url"): VHN_URL,
@@ -335,13 +335,13 @@ def inject_preview_assets(html: str) -> str:
         "window.VHN_WEB_DEFAULTS = { enabled: true, "
         'apiBase: window.location.origin, imageSize: "xs", aspectRatio: "4:3", orientation: "landscape", imagePosition: "right", showFavicons: false, showDescriptions: true, showHoverPreview: false, showRankBadges: true, stickyHeader: false };</script>'
     )
-    css = f'<link rel="stylesheet" href="/visual-hn-previews/styles/overlay.css?v={PREVIEW_RUNTIME_VERSION}" />'
+    css = f'<link rel="stylesheet" href="/hcker-news-plus-previews/styles/overlay.css?v={PREVIEW_RUNTIME_VERSION}" />'
     scripts = "\n".join(
         [
-            f'<script type="module" src="/visual-hn-previews/src/header-rebrand.js?v={PREVIEW_RUNTIME_VERSION}"></script>',
-            f'<script src="/visual-hn-previews/src/dom.js?v={PREVIEW_RUNTIME_VERSION}" defer></script>',
-            f'<script src="/visual-hn-previews/src/api.js?v={PREVIEW_RUNTIME_VERSION}" defer></script>',
-            f'<script src="/visual-hn-previews/src/content.js?v={PREVIEW_RUNTIME_VERSION}" defer></script>',
+            f'<script type="module" src="/hcker-news-plus-previews/src/header-rebrand.js?v={PREVIEW_RUNTIME_VERSION}"></script>',
+            f'<script src="/hcker-news-plus-previews/src/dom.js?v={PREVIEW_RUNTIME_VERSION}" defer></script>',
+            f'<script src="/hcker-news-plus-previews/src/api.js?v={PREVIEW_RUNTIME_VERSION}" defer></script>',
+            f'<script src="/hcker-news-plus-previews/src/content.js?v={PREVIEW_RUNTIME_VERSION}" defer></script>',
         ]
     )
 

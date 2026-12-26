@@ -1,9 +1,9 @@
 <#
 .SYNOPSIS
-    Removes the Visual-HN Windows service.
+    Removes the hcker.news+ Windows service.
 
 .DESCRIPTION
-    This script removes the Visual-HN Windows service that was installed using NSSM (Non-Sucking Service Manager).
+    This script removes the hcker.news+ Windows service that was installed using NSSM (Non-Sucking Service Manager).
     It stops the service if it's running and then completely removes it from the system.
 
 .NOTES
@@ -18,7 +18,7 @@ if (-NOT ([Security.Principal.WindowsPrincipal][Security.Principal.WindowsIdenti
 }
 
 # Configuration
-$ServiceName = "Visual-HN"
+$ServiceName = "hcker-news-plus"
 $NssmPaths = @(
     "C:\Tools\nssm\nssm.exe",
     "C:\Program Files\nssm\nssm.exe",
@@ -138,4 +138,4 @@ else {
     }
 }
 
-Write-Host "`nVisual-HN service has been completely removed from your system."
+Write-Host "`nhcker.news+ service has been completely removed from your system."

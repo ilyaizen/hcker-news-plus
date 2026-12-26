@@ -1,14 +1,14 @@
-# Visual-HN Residential Fetcher — watchdog
+# hcker.news+ Residential Fetcher — watchdog
 # Checks /health every 5 minutes (via Task Scheduler repeat trigger).
-# If /health fails 3 consecutive times, restarts the VHN-ResidentialFetcher task.
+# If /health fails 3 consecutive times, restarts the HNP-ResidentialFetcher task.
 #
-# Scheduled by register-task.ps1 as a separate task: VHN-ResidentialFetcher-Watchdog
+# Scheduled by register-task.ps1 as a separate task: HNP-ResidentialFetcher-Watchdog
 # Logs every action to watch-fetcher.log next to this script. The prior version
 # was silent on the happy path, which left no forensic trail when restarts
 # failed silently — debugging a 0x00000001 LastTaskResult with no log was
 # impossible. Now we log both paths.
 
-$TaskName   = "VHN-ResidentialFetcher"
+$TaskName   = "HNP-ResidentialFetcher"
 $Port       = 18080
 $HealthUrl  = "http://localhost:$Port/health"
 $MaxRetries = 3

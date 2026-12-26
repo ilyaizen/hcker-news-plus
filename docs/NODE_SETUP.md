@@ -1,15 +1,15 @@
-# Visual-HN Residential Fetcher — Node Setup (Windows 11 PowerShell)
+# hcker.news+ Residential Fetcher — Node Setup (Windows 11 PowerShell)
 
 ## Prerequisites
 
 - Python 3.11+ installed and on PATH (`python --version`)
 - Tailscale running and connected
-- Git clone of visual-hn repo at your preferred location
+- Git clone of hcker-news-plus repo at your preferred location
 
 ## One-time setup
 
 ```powershell
-cd D:\GitHub\visual-hn
+cd D:\Projects\hcker-news-plus
 
 # Create venv
 python -m venv .node-venv
@@ -31,7 +31,7 @@ Set-ExecutionPolicy -ExecutionPolicy RemoteSigned -Scope CurrentUser
 ## Running manually
 
 ```powershell
-cd D:\GitHub\visual-hn
+cd D:\Projects\hcker-news-plus
 .\.node-venv\Scripts\Activate.ps1
 
 # Set the shared secret (must match VPS env var)
@@ -82,8 +82,8 @@ fails, headful mode lets you take over manually on the laptop.
 
 This registers **two** Windows Scheduled Tasks:
 
-1. **`VHN-ResidentialFetcher`** — launches the fetcher on user login (`AtLogOn` trigger).
-2. **`VHN-ResidentialFetcher-Watchdog`** — runs every 5 minutes, curls `/health`, and restarts the fetcher if it fails 3 consecutive checks (with 10s spacing). This is the fix for the reliability gap where a dead Chromium process leaves the fetcher task in "Running" state without actually serving requests.
+1. **`HNP-ResidentialFetcher`** — launches the fetcher on user login (`AtLogOn` trigger).
+2. **`HNP-ResidentialFetcher-Watchdog`** — runs every 5 minutes, curls `/health`, and restarts the fetcher if it fails 3 consecutive checks (with 10s spacing). This is the fix for the reliability gap where a dead Chromium process leaves the fetcher task in "Running" state without actually serving requests.
 
 To uninstall both: `.\scripts\register-task.ps1 -Uninstall`
 

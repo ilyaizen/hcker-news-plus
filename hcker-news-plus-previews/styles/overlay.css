@@ -178,7 +178,7 @@
   display: none !important;
 }
 
-/* Inverse-theme circle around the favicon (mirrors visual-hn story-favicon).
+/* Inverse-theme circle around the favicon (mirrors hcker.news+ story-favicon).
    Light page -> dark circle; dark page -> light circle.
    Uses hcker.news's --text-color CSS variable, which is always set to the
    inverse luminance of the page background per active theme (light/dark/
@@ -689,7 +689,7 @@
   cursor: pointer;
 }
 
-/* ----- header brand ("visual-hn") ----- */
+/* ----- header brand ("hcker.news+") ----- */
 /* Plain text — no animation. The .js class is still added by
    header-rebrand.js for progressive-enhancement hooks elsewhere. */
 
@@ -790,7 +790,7 @@
    Switch to full-width portrait (3:4) thumbnails stacked above the text,
    and kill the desktop-only hover-reveal zoom. */
 @media (max-width: 640px) {
-  /* Mobile: compact logo — plain "visual-hn" text, no overrides needed */
+  /* Mobile: compact logo — plain "hcker.news+" text, no overrides needed */
 
   /* Stack image above text instead of side-by-side */
   .vhn-xs-host {

@@ -62,27 +62,27 @@ def test_inject_preview_assets_adds_css_and_scripts_before_body_close():
     html = hcker_proxy.inject_preview_assets(SAMPLE_HCKER_HTML)
 
     assert (
-        f'<link rel="stylesheet" href="/visual-hn-previews/styles/overlay.css?v={hcker_proxy.PREVIEW_RUNTIME_VERSION}" />'
+        f'<link rel="stylesheet" href="/hcker-news-plus-previews/styles/overlay.css?v={hcker_proxy.PREVIEW_RUNTIME_VERSION}" />'
         in html
     )
     assert (
-        f'<script type="module" src="/visual-hn-previews/src/header-rebrand.js?v={hcker_proxy.PREVIEW_RUNTIME_VERSION}"></script>'
+        f'<script type="module" src="/hcker-news-plus-previews/src/header-rebrand.js?v={hcker_proxy.PREVIEW_RUNTIME_VERSION}"></script>'
         in html
     )
     assert (
-        f'<script src="/visual-hn-previews/src/dom.js?v={hcker_proxy.PREVIEW_RUNTIME_VERSION}" defer></script>'
+        f'<script src="/hcker-news-plus-previews/src/dom.js?v={hcker_proxy.PREVIEW_RUNTIME_VERSION}" defer></script>'
         in html
     )
     assert (
-        f'<script src="/visual-hn-previews/src/api.js?v={hcker_proxy.PREVIEW_RUNTIME_VERSION}" defer></script>'
+        f'<script src="/hcker-news-plus-previews/src/api.js?v={hcker_proxy.PREVIEW_RUNTIME_VERSION}" defer></script>'
         in html
     )
     assert (
-        f'<script src="/visual-hn-previews/src/content.js?v={hcker_proxy.PREVIEW_RUNTIME_VERSION}" defer></script>'
+        f'<script src="/hcker-news-plus-previews/src/content.js?v={hcker_proxy.PREVIEW_RUNTIME_VERSION}" defer></script>'
         in html
     )
-    assert html.index("/visual-hn-previews/styles/overlay.css") < html.index("</head>")
-    assert html.index("/visual-hn-previews/src/content.js") < html.index("</body>")
+    assert html.index("/hcker-news-plus-previews/styles/overlay.css") < html.index("</head>")
+    assert html.index("/hcker-news-plus-previews/src/content.js") < html.index("</body>")
 
 
 def test_inject_preview_assets_inserts_runtime_config_for_same_origin_api():
@@ -268,7 +268,7 @@ def test_root_returns_injected_html(client):
     assert "window.VHN_WEB_DEFAULTS" in resp.text
     assert 'showFavicons: false' in resp.text
     assert 'stickyHeader: false' in resp.text
-    assert "/visual-hn-previews/src/content.js" in resp.text
+    assert "/hcker-news-plus-previews/src/content.js" in resp.text
 
 
 def test_root_upstream_failure_returns_502(client):

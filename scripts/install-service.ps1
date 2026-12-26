@@ -1,9 +1,9 @@
 <#
 .SYNOPSIS
-    Installs Visual-HN as a Windows service using NSSM.
+    Installs hcker.news+ as a Windows service using NSSM.
 
 .DESCRIPTION
-    This script installs Visual-HN as a Windows service using NSSM (Non-Sucking Service Manager).
+    This script installs hcker.news+ as a Windows service using NSSM (Non-Sucking Service Manager).
     It sets up the service with proper parameters and configures it to handle system sleep/wake cycles.
 
 .NOTES
@@ -19,8 +19,8 @@ if (-NOT ([Security.Principal.WindowsPrincipal][Security.Principal.WindowsIdenti
 }
 
 # Configuration
-$ServiceName = "Visual-HN"
-$ServiceDisplayName = "Visual-HN"
+$ServiceName = "hcker-news-plus"
+$ServiceDisplayName = "hcker.news+"
 $ServiceDescription = "A visual Hacker News reader that scrapes and displays Hacker News stories"
 $NssmPaths = @(
     "C:\Tools\nssm\nssm.exe",
