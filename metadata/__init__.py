@@ -1,4 +1,4 @@
-"""Visual-HN metadata package — backward-compatible re-exports.
+"""hcker.news+ metadata package — backward-compatible re-exports.
 
 All public names from the old monolithic metadata.py are available here.
 """

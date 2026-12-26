@@ -4,7 +4,7 @@
 
 ## Project Overview
 
-Visual-HN — HN w/ pics. FastAPI app that proxies hcker.news, adds preview images/Open Graph metadata, tracks position trends, and serves data for the hcker.news browser extension. The old frontend is being retired; the extension will consume the Visual-HN API for screen-capture assets, scores, and related story data.
+hcker.news+ — HN w/ pics. FastAPI app that proxies hcker.news, adds preview images/Open Graph metadata, tracks position trends, and serves data for the hcker.news browser extension. The old frontend is being retired; the extension will consume the hcker.news+ API for screen-capture assets, scores, and related story data.
 
 ## Two Environments
 
@@ -17,7 +17,7 @@ This project runs across **two machines**. Code runs in both places; commands ar
 | **Shell**    | bash                                                      | PowerShell 7                                                                                                        |
 | **Network**  | DC IP + Tailscale *(internal)*                            | Residential IP + Tailscale *(internal)*                                                                             |
 | **Runs**     | `main.py` (FastAPI proxy + scraper) as systemd service    | `residential_fetcher.py` (headless Chrome via Playwright) via Task Scheduler                                        |
-| **Service**  | `visual-hn.service` (`systemctl start/stop/restart`)      | `VHN-ResidentialFetcher` scheduled task                                                                             |
+| **Service**  | `hcker-news-plus.service` (`systemctl start/stop/restart`)      | `HNP-ResidentialFetcher` scheduled task                                                                             |
 | **Venv**     | `.venv` (Python 3.10+)                                    | `.node-venv` (Python 3.11+)                                                                                         |
 | **Role**     | Owns the DB, serves the public site, owns the scrape loop | Called by VPS only when curl_cffi gets 403/429/503 — solves CF JS challenges via real Chrome (Playwright, headless) |
 
@@ -98,7 +98,7 @@ Commit locally all you want. Ask before it leaves the machine.
 ### Setup — VPS (Ubuntu, production)
 
 ```bash
-cd /srv/apps/visual-hn
+cd /srv/apps/hcker-news-plus
 python3 -m venv .venv
 source .venv/bin/activate
 pip install -r requirements.txt
@@ -110,7 +110,7 @@ python -m playwright install chromium   # for screenshot fallback
 Follow [`docs/NODE_SETUP.md`](docs/NODE_SETUP.md). Uses Playwright with bundled Chromium (no system Chrome required). Summary:
 
 ```powershell
-cd D:\GitHub\visual-hn
+cd D:\Projects\hcker-news-plus
 python -m venv .node-venv
 .\.node-venv\Scripts\Activate.ps1
 pip install fastapi uvicorn playwright
@@ -129,9 +129,9 @@ uvicorn main:app --reload
 The systemd service owns this. Do not run uvicorn manually while the service is active.
 
 ```bash
-sudo systemctl restart visual-hn    # after code changes
-sudo systemctl status visual-hn
-sudo journalctl -u visual-hn -f     # live logs
+sudo systemctl restart hcker-news-plus    # after code changes
+sudo systemctl status hcker-news-plus
+sudo journalctl -u hcker-news-plus -f     # live logs
 ```
 
 ### Run — NODE (residential fetcher)
@@ -178,7 +178,7 @@ The scrape pipeline (`hn_scraper.py` → `metadata.py` → `database.py`) runs e
 - Position trends are inverted: a **lower** position number is a **higher** rank, so `last_position > current_position` means `"up"`.
 - No migrations — `create_all` runs on startup, so schema changes to `models.py` need the DB recreated by hand.
 
-**Web serving / extension API:** The main consumer is the `visual-hn-previews/` project, which calls the Visual-HN API for HN w/ pics. The old web frontend is being retired. The home route should stay minimal, while the legacy frontend lives behind a two-word hidden route. Scores still need to be exposed through the Visual-HN API for the extension.
+**Web serving / extension API:** The main consumer is the `hcker-news-plus-previews/` project, which calls the hcker.news+ API for HN w/ pics. The old web frontend is being retired. The home route should stay minimal, while the legacy frontend lives behind a two-word hidden route. Scores still need to be exposed through the hcker.news+ API for the extension.
 
 ## Code Style
 

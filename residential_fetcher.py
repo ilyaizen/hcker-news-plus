@@ -333,7 +333,7 @@ async def lifespan(app: FastAPI):
     await _teardown_browser()
 
 
-app = FastAPI(title="Visual-HN Residential Fetcher", lifespan=lifespan)
+app = FastAPI(title="hcker.news+ Residential Fetcher", lifespan=lifespan)
 
 
 @app.get("/health")

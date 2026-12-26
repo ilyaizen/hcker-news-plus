@@ -14,7 +14,7 @@ hcker.news+ with preview images/Open Graph metadata, descriptions, zoom, positio
 - ✅ Fetches Open Graph metadata (`og:image`, `og:description`) for every story
 - ✅ Downloads and resizes images to a consistent 16:9 thumbnail (max 640px JPEG)
 - ✅ Tracks each story's position trend over time (rising / falling / steady)
-- ✅ Exposes story metadata and image assets through the Visual-HN API
+- ✅ Exposes story metadata and image assets through the hcker.news+ API
 - ✅ Async SQLite persistence via SQLAlchemy + aiosqlite
 
 ## Tech Stack
@@ -29,8 +29,8 @@ hcker.news+ with preview images/Open Graph metadata, descriptions, zoom, positio
 > The proxy/scraper runs on Ubuntu. See [`docs/DEPLOYMENT.md`](docs/DEPLOYMENT.md) for the full operational guide. Commands below are VPS-only (Ubuntu/bash).
 
 ```bash
-git clone https://github.com/ilyaizen/visual-hn.git
-cd visual-hn
+git clone https://github.com/ilyaizen/hcker-news-plus.git
+cd hcker-news-plus
 python -m venv .venv
 source .venv/bin/activate
 pip install -r requirements.txt
@@ -41,15 +41,15 @@ Open `http://localhost:8000`.
 
 ### Browser extension
 
-Load `visual-hn-previews/` unpacked:
+Load `hcker-news-plus-previews/` unpacked:
 
 1. Open `chrome://extensions`
 2. Enable **Developer mode**
 3. Click **Load unpacked**
-4. Select the `visual-hn-previews/` directory
+4. Select the `hcker-news-plus-previews/` directory
 5. Open [hcker.news](https://hcker.news/)
 
-See [`visual-hn-previews/README.md`](visual-hn-previews/README.md) for extension settings, keyboard shortcuts, and dev tests.
+See [`hcker-news-plus-previews/README.md`](hcker-news-plus-previews/README.md) for extension settings, keyboard shortcuts, and dev tests.
 
 ## Project Structure
 
@@ -65,13 +65,13 @@ See [`visual-hn-previews/README.md`](visual-hn-previews/README.md) for extension
 | `models.py`              | SQLAlchemy ORM models                         |
 | `templates/`             | Legacy HTML templates                         |
 | `static/`                | CSS, images, favicon                          |
-| `visual-hn-previews/`    | Chrome/Edge extension for hcker.news          |
+| `hcker-news-plus-previews/`    | Chrome/Edge extension for hcker.news          |
 | `scripts/`               | Residential-fetcher service + watchdog (Win)  |
 | `docs/`                  | Deployment, node setup, rebrand runbooks      |
 
 ## Contributing
 
-Contributions are welcome. Current focus is the hcker.news proxy, preview assets, and the Visual-HN API.
+Contributions are welcome. Current focus is the hcker.news proxy, preview assets, and the hcker.news+ API.
 
 ## License
 

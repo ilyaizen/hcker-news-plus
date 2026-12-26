@@ -45,8 +45,8 @@ def _login(client):
 # ── Title & favicon ──────────────────────────────────────────────────────────
 
 
-def test_admin_title_is_visual_hn_admin():
-    assert "<title>visual-hn admin</title>" in TEMPLATE
+def test_admin_title_is_hcker_news_plus_admin():
+    assert "<title>hcker.news+ admin</title>" in TEMPLATE
     assert "visual.hcker.news" not in TEMPLATE
 
 
@@ -62,7 +62,7 @@ def test_admin_page_serves_favicon_and_title(client):
     resp = client.get("/admin")
     assert resp.status_code == 200
     body = resp.text
-    assert "<title>visual-hn admin</title>" in body
+    assert "<title>hcker.news+ admin</title>" in body
     assert "/static/favicon.ico" in body
     assert client.get("/static/favicon.ico").status_code == 200
     assert client.get("/static/favicon-32x32.png").status_code == 200

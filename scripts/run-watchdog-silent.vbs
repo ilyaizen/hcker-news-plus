@@ -1,4 +1,4 @@
-' Visual-HN Watchdog — silent VBS launcher
+' hcker.news+ Watchdog — silent VBS launcher
 ' Runs the watchdog PowerShell script without flashing a console window.
 
 Dim shell, fso, scriptDir, launcher

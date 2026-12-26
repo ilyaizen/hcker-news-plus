@@ -4,7 +4,7 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <meta name="robots" content="noindex, nofollow" />
-    <title>visual-hn admin</title>
+    <title>hcker.news+ admin</title>
     <link rel="icon" href="/static/favicon.ico" sizes="32x32" />
     <link rel="icon" href="/static/favicon-32x32.png" type="image/png" sizes="32x32" />
     <link rel="icon" href="/static/favicon-16x16.png" type="image/png" sizes="16x16" />
@@ -416,7 +416,7 @@
   <body>
     <div class="wrap">
       {% if not authed %}
-      <h1>visual-hn admin</h1>
+      <h1>hcker.news+ admin</h1>
       <div class="card">
         {% if error %}<div class="error">{{ error }}</div>{% endif %}
         <form method="POST" action="/admin/login">
@@ -432,7 +432,7 @@
       </div>
       {% else %}
       <div class="top-bar">
-        <h1>visual-hn admin</h1>
+        <h1>hcker.news+ admin</h1>
         <div class="actions">
           <button class="secondary" onclick="pollStats()">refresh</button>
           <form method="POST" action="/admin/logout" style="display:inline">
@@ -636,7 +636,7 @@
         <span class="sep">·</span>
         <span>cycle <span id="ft-cycle">—</span></span>
         <span class="sep">·</span>
-        <a href="https://github.com/ilyaizen/visual-hn" target="_blank" rel="noopener">github</a>
+        <a href="https://github.com/ilyaizen/hcker-news-plus" target="_blank" rel="noopener">github</a>
       </div>
       {% endif %}
     </div>

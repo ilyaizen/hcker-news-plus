@@ -20,7 +20,7 @@ Log "=== Watchdog simulation start ==="
 
 # 1. Stop the fetcher task.
 try {
-    Stop-ScheduledTask -TaskName 'VHN-ResidentialFetcher' -ErrorAction Stop
+    Stop-ScheduledTask -TaskName 'HNP-ResidentialFetcher' -ErrorAction Stop
     Log "Stopped fetcher task."
 } catch {
     Log "Stop-ScheduledTask failed: $_"
@@ -78,8 +78,8 @@ if (-not $found) {
 }
 
 # 5. Final state snapshot.
-$ft  = Get-ScheduledTask -TaskName 'VHN-ResidentialFetcher'
-$wd  = Get-ScheduledTask -TaskName 'VHN-ResidentialFetcher-Watchdog'
+$ft  = Get-ScheduledTask -TaskName 'HNP-ResidentialFetcher'
+$wd  = Get-ScheduledTask -TaskName 'HNP-ResidentialFetcher-Watchdog'
 $wdi = $wd | Get-ScheduledTaskInfo
 Log "Final fetcher state:   $($ft.State)"
 Log "Final watchdog state:  $($wd.State)"

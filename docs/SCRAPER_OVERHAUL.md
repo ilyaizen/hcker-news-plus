@@ -1,4 +1,4 @@
-# Visual-HN Scraper Overhaul Plan
+# hcker.news+ Scraper Overhaul Plan
 
 > Created: 2026-07-22 · Status: **IMPLEMENTED** · Owner: Ilya
 >
@@ -9,7 +9,7 @@
 
 ## Context
 
-Visual-HN's scraper has grown organically. The core pipeline (curl_cffi → residential → Wayback → screenshot → favicon composite) is sound, but the infrastructure around it has accumulated real bugs, security gaps, and maintenance debt. This document catalogs every issue found during a code audit on 2026-07-22, ranked worst → least, with concrete fixes.
+hcker.news+'s scraper has grown organically. The core pipeline (curl_cffi → residential → Wayback → screenshot → favicon composite) is sound, but the infrastructure around it has accumulated real bugs, security gaps, and maintenance debt. This document catalogs every issue found during a code audit on 2026-07-22, ranked worst → least, with concrete fixes.
 
 The sister project `is-ai-good-yet` has a better-structured scraping infrastructure (typed errors, per-redirect SSRF, constant-time auth, single browser stack). Where applicable, fixes reference its patterns as proven alternatives.
 
@@ -392,7 +392,7 @@ The sister project's scraper infrastructure has several patterns worth porting:
 | `redact_url` | `article_fetch.py:45-53` | Strips query params from logs |
 | `validate_html_response` | `article_fetch.py:112-175` | Centralized validation |
 
-**What is-ai-good-yet does NOT have that visual-hn should keep:**
+**What is-ai-good-yet does NOT have that hcker-news-plus should keep:**
 - Fanboy filter-list blocking for screenshots (network + cosmetic CSS)
 - CF challenge auto-solve (nodriver checkbox click — port to Playwright)
 - Favicon composite fallback

@@ -1,9 +1,9 @@
-# Visual-HN Residential Fetcher -- launcher for Windows 11 PowerShell
+# hcker.news+ Residential Fetcher -- launcher for Windows 11 PowerShell
 # Activates the venv, sets env vars, and starts residential_fetcher.py
 # Used by Task Scheduler for auto-start on login, or can be run manually
 
 # --- Config --- Edit these to match your residential node ---
-$RepoDir = "C:\dev\visual-hn"
+$RepoDir = "D:\Projects\hcker-news-plus"
 $Port    = "18080"
 # -----------------------------------------------------------
 
@@ -40,7 +40,7 @@ if (-not $Headless) {
 $env:RESIDENTIAL_FETCHER_HEADLESS = $Headless
 $BrowserMode = if ($Headless.ToLower() -in @("0", "false", "no")) { "headful" } else { "headless" }
 
-Write-Host "Starting Visual-HN Residential Fetcher on port $Port ($BrowserMode)..."
+Write-Host "Starting hcker.news+ Residential Fetcher on port $Port ($BrowserMode)..."
 Write-Host "Repo: $RepoDir"
 Write-Host "Python: $VenvPython"
 

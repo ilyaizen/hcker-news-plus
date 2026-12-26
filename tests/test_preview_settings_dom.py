@@ -5,13 +5,13 @@ from playwright.sync_api import sync_playwright
 
 CONTENT_SCRIPT = (
     Path(__file__).resolve().parents[1]
-    / "visual-hn-previews"
+    / "hcker-news-plus-previews"
     / "src"
     / "content.js"
 ).read_text()
 OVERLAY_STYLE = (
     Path(__file__).resolve().parents[1]
-    / "visual-hn-previews"
+    / "hcker-news-plus-previews"
     / "styles"
     / "overlay.css"
 ).read_text()

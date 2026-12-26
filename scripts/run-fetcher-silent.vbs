@@ -1,4 +1,4 @@
-' Visual-HN Residential Fetcher — silent VBS launcher
+' hcker.news+ Residential Fetcher — silent VBS launcher
 ' Runs the PowerShell script without flashing a console window.
 ' Called by Task Scheduler instead of powershell.exe directly.
 

@@ -1,7 +1,7 @@
 # One-off diagnostic: print watchdog/fetcher task state + timing.
 # Usage: powershell -NoProfile -File scripts\wd-status.ps1
-$wd   = Get-ScheduledTask -TaskName 'VHN-ResidentialFetcher-Watchdog'
-$ft   = Get-ScheduledTask -TaskName 'VHN-ResidentialFetcher'
+$wd   = Get-ScheduledTask -TaskName 'HNP-ResidentialFetcher-Watchdog'
+$ft   = Get-ScheduledTask -TaskName 'HNP-ResidentialFetcher'
 $wdi  = $wd | Get-ScheduledTaskInfo
 $fti  = $ft | Get-ScheduledTaskInfo
 $now  = Get-Date

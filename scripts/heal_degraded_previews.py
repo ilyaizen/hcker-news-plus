@@ -19,7 +19,7 @@ import time
 import sys
 import urllib.request
 
-DB = "/srv/apps/visual-hn/visual_hn.db"
+DB = "/srv/apps/hcker-news-plus/hcker_news_plus.db"
 FETCHER = os.environ.get("VHN_RESIDENTIAL_FETCHER_URL", "http://100.124.111.23:18080")
 SECRET = os.environ.get("VHN_RESIDENTIAL_FETCHER_SECRET", "")
 TIMEOUT = 120
