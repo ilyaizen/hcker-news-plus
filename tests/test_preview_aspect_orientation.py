@@ -223,3 +223,21 @@ def test_settings_persist_after_reload():
         assert saved["aspectRatio"] == "16:9"
         assert saved["orientation"] == "portrait"
         browser.close()
+
+
+def test_preview_thumb_hover_zooms_in_from_rest():
+    with sync_playwright() as playwright:
+        browser, page = open_page(playwright)
+        thumb = page.locator("#story .vhn-thumb")
+        rest = thumb.evaluate(
+            "(el) => new DOMMatrix(getComputedStyle(el).transform).a"
+        )
+        assert abs(rest - 1.25) < 0.01
+        page.mouse.move(0, 0)
+        page.locator("#story .vhn-thumb-wrap").hover()
+        page.wait_for_timeout(450)
+        hovered = thumb.evaluate(
+            "(el) => new DOMMatrix(getComputedStyle(el).transform).a"
+        )
+        assert abs(hovered - 2.5) < 0.01
+        browser.close()

@@ -354,6 +354,33 @@ def test_hover_preview_flips_above_viewport_bottom_and_badge_follows_right_image
         browser.close()
 
 
+def test_columns_auto_settings_occlusion_does_not_add_horizontal_scroll():
+    """hcker.news widens #container to 98% in columns-auto; the settings
+    header occlusion must stay inside the panel instead of widening the page."""
+    html = """
+    <html><body class="columns-auto full-width-mode" style="margin:0">
+      <div id="container" style="width:98%; margin:0 auto; padding:0 10px;">
+        <div class="settings-panel" style="position:relative;">
+          <div class="settings-header-shell" style="position:relative; height:40px;">
+            <div class="settings-feed-occlusion"></div>
+          </div>
+        </div>
+      </div>
+    </body></html>
+    """
+    upstream_style = ".settings-feed-occlusion { position: absolute; inset: -1px -28px 0; }"
+    with sync_playwright() as playwright:
+        browser = playwright.chromium.launch(headless=True)
+        page = browser.new_page(viewport={"width": 1440, "height": 900})
+        page.set_content(html)
+        page.add_style_tag(content=upstream_style)
+        page.add_style_tag(content=OVERLAY_STYLE)
+        assert page.evaluate(
+            "document.documentElement.scrollWidth <= document.documentElement.clientWidth"
+        )
+        browser.close()
+
+
 def test_xs_size_and_left_hckr_metrics_alignment():
     html = """
     <main>

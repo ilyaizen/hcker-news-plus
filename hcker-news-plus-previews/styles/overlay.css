@@ -83,14 +83,15 @@
   transform: scale(1.14);
 }
 
-/* xs/md: ease-in-out from ~60% (scale 1.67) to 80% (scale 1.25) on hover */
+/* xxs/xs/md: rest shows ~80% of the image (scale 1.25); hover zooms in to
+   ~40% (scale 2.5). Roughly 60% of the picture is visible at rest. */
 .vhn-thumb-wrap.vhn-xxs:hover .vhn-thumb-frame .vhn-thumb,
 .vhn-thumb-wrap.vhn-xxs.vhn-title-hovered .vhn-thumb-frame .vhn-thumb,
 .vhn-thumb-wrap.vhn-xs:hover .vhn-thumb-frame .vhn-thumb,
 .vhn-thumb-wrap.vhn-xs.vhn-title-hovered .vhn-thumb-frame .vhn-thumb,
 .vhn-thumb-wrap.vhn-md:hover .vhn-thumb-frame .vhn-thumb,
 .vhn-thumb-wrap.vhn-md.vhn-title-hovered .vhn-thumb-frame .vhn-thumb {
-  transform: scale(1.25);
+  transform: scale(2.5);
 }
 
 /* ----- large mode: <a> wrapping the thumb opens the story ----- */
@@ -127,7 +128,7 @@
 }
 .vhn-thumb-wrap.vhn-xxs .vhn-thumb {
   cursor: zoom-in;
-  transform: scale(2.5);
+  transform: scale(1.25);
   transform-origin: center;
   transition: transform 0.375s cubic-bezier(0.2, 0.8, 0.2, 1);
 }
@@ -150,7 +151,7 @@
 }
 .vhn-thumb-wrap.vhn-xs .vhn-thumb {
   cursor: zoom-in;
-  transform: scale(2.5); /* zoomed-in: ~40% visible, centered; ease-in-out to 80% on hover */
+  transform: scale(1.25); /* zoomed out: ~80% visible, centered; hover zooms in */
   transform-origin: center;
   transition: transform 0.375s cubic-bezier(0.2, 0.8, 0.2, 1);
 }
@@ -164,7 +165,7 @@
 }
 .vhn-thumb-wrap.vhn-md .vhn-thumb {
   cursor: zoom-in;
-  transform: scale(2.5); /* zoomed-in: ~40% visible, centered; ease-in-out to 80% on hover */
+  transform: scale(1.25); /* zoomed out: ~80% visible, centered; hover zooms in */
   transform-origin: center;
   transition: transform 0.375s cubic-bezier(0.2, 0.8, 0.2, 1);
 }
@@ -248,12 +249,32 @@
     transform 0.16s ease;
 }
 
+/* A hidden preview collapses to a zero-width box so its 360px card cannot
+   widen the page at the edges of a multi-column feed. */
+.vhn-thumb-wrap:not(.vhn-preview-open) .vhn-preview {
+  width: 0;
+  padding: 0;
+  overflow: hidden;
+  border-radius: 0;
+}
+
 /* Preview always expands toward the story text: right of a left-side image,
    left of a right-side image. This avoids covering the next story row. */
 .vhn-thumb-wrap.vhn-pos-right .vhn-preview {
   right: calc(100% + 8px);
   left: auto;
   transform-origin: top right;
+}
+
+/* Left-positioned previews open to the right; near the viewport edge (usually
+   the right-most hcker.news column) flip to the left of the thumbnail. */
+.vhn-thumb-wrap.vhn-pos-left.vhn-preview-flip-x .vhn-preview {
+  right: calc(100% + 8px);
+  left: auto;
+  transform-origin: top right;
+}
+.vhn-thumb-wrap.vhn-pos-left.vhn-preview-flip-x.vhn-preview-flip-y .vhn-preview {
+  transform-origin: bottom right;
 }
 
 /* Near the viewport bottom, anchor the card to the thumbnail's bottom edge
@@ -321,16 +342,23 @@
   transform: translateY(6px) scale(0.98);
 }
 
-/* ----- lightbox / modal (pan & zoom viewer) ----- */
+/* ----- image viewer (pan & zoom, matches learntube's image-viewer) ----- */
 .vhn-modal {
   position: fixed;
   inset: 0;
+  width: 100%;
+  height: 100%;
+  max-width: none;
+  max-height: none;
+  margin: 0;
+  padding: 0;
+  border: 0;
   z-index: 2147483647;
   display: none;
-  background: rgba(0, 0, 0, 0.88);
+  background: rgba(0, 0, 0, 0.9);
+  color: #fff;
   touch-action: none;
   user-select: none;
-  cursor: grab;
   overflow: hidden;
 }
 
@@ -338,61 +366,56 @@
   display: block;
 }
 
-.vhn-modal.vhn-dragging {
-  cursor: grabbing;
+.vhn-modal::backdrop {
+  background: transparent;
 }
 
-/* Viewer stage: fills the entire modal so the image can pan underneath the
-   floating bottom bar (where backdrop-filter blurs real pixels). */
+/* Viewer stage: fills the whole dialog; the picture is centred in the grid. */
 .vhn-modal-stage {
   position: absolute;
   inset: 0;
-  overflow: hidden;
-  display: flex;
-  align-items: center;
-  justify-content: center;
+  display: grid;
+  place-content: center;
+  place-items: center;
+  cursor: grab;
+}
+.vhn-modal-stage:active {
+  cursor: grabbing;
 }
 
-/* White background only on the image itself (for transparent PNGs),
-   not the whole stage — keeps the transparent dark overlay outside. */
+/* White background only on the image itself (for transparent PNGs). */
 .vhn-modal-img {
-  position: absolute;
   max-width: none;
   max-height: none;
-  will-change: transform;
-  pointer-events: none;
   background: #ffffff;
-  border-radius: 4px;
+  pointer-events: none;
+  user-select: none;
+  visibility: hidden;
+}
+.vhn-modal-img.vhn-ready {
+  visibility: visible;
 }
 
-/* Bottom bar: floating overlay at the bottom of the modal. The stage fills
-   the whole viewport behind it, so when the image pans underneath,
-   backdrop-filter blurs the actual image — same glass effect as the close
-   button. The stage's 0.92 fit factor already leaves ~8% margin; if the fit
-   image's bottom edge peeks behind the bar, the blur is the feature. */
+/* Bottom bar: title/description on the left, zoom keys in one row on the right. */
 .vhn-modal-bar {
   position: absolute;
-  left: 0;
-  right: 0;
-  bottom: 0;
+  inset: auto 0 0 0;
   z-index: 2;
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
-  gap: 16px;
-  padding: 12px 16px;
-  background: rgba(0, 0, 0, 0.45);
-  backdrop-filter: blur(10px);
-  -webkit-backdrop-filter: blur(10px);
-  border-top: 1px solid rgba(255, 255, 255, 0.1);
+  justify-content: space-between;
+  gap: 8px;
+  padding: 8px 16px;
+  background: rgba(0, 0, 0, 0.7);
   font-family: var(--story-meta-font-family, inherit);
   font-size: var(--font-size-smallest, 13px);
   line-height: 1.4;
   color: #eee;
-  pointer-events: auto;
 }
 
 .vhn-modal-info {
-  flex: 1 1 auto;
+  flex: 1 1 0;
   min-width: 0;
   display: flex;
   align-items: flex-start;
@@ -414,7 +437,6 @@
   border-radius: 3px;
   margin-top: 2px;
 }
-
 
 .vhn-modal-title {
   font-weight: 600;
@@ -443,72 +465,61 @@
   display: none;
 }
 
-/* Zoom controls: 2×2 glass grid with SVG icons (fit / actual / out / in) */
-.vhn-modal-zoom {
+.vhn-modal-keys {
   flex: none;
-  display: grid;
-  grid-template-columns: repeat(2, 1fr);
-  gap: 1px;
-  background: rgba(255, 255, 255, 0.08);
-  border-radius: 8px;
-  padding: 3px;
+  display: flex;
+  gap: 2px;
 }
 
 .vhn-zoom-btn {
   cursor: pointer;
   border: 0;
-  border-radius: 6px;
-  width: 32px;
-  height: 32px;
-  display: flex;
+  border-radius: 8px;
+  min-width: 40px;
+  height: 40px;
+  padding: 0 8px;
+  display: inline-flex;
   align-items: center;
   justify-content: center;
-  color: rgba(255, 255, 255, 0.7);
+  color: #fff;
   background: transparent;
-  transition: background 0.15s ease, color 0.15s ease;
+  font: inherit;
+  font-size: 14px;
+  font-weight: 700;
+  line-height: 1;
+  transition: background 0.15s ease;
 }
 .vhn-zoom-btn:hover {
-  background: rgba(255, 255, 255, 0.18);
-  color: #fff;
+  background: rgba(255, 255, 255, 0.2);
 }
-.vhn-zoom-btn svg {
-  width: 17px;
-  height: 17px;
-  stroke: currentColor;
-  stroke-width: 2;
-  stroke-linecap: round;
-  stroke-linejoin: round;
-  fill: none;
+.vhn-zoom-btn:focus-visible,
+.vhn-modal-title:focus-visible,
+.vhn-modal-close:focus-visible {
+  outline: 2px solid #fdba74;
+  outline-offset: 2px;
 }
 
-/* Close button top-right — translucent pill with SVG cross */
+/* Close key top-right — square glass button, same as learntube's viewer. */
 .vhn-modal-close {
   position: absolute;
   top: 12px;
   right: 12px;
-  z-index: 1;
+  z-index: 3;
   cursor: pointer;
   border: 0;
-  border-radius: 50%;
-  width: 36px;
-  height: 36px;
+  border-radius: 8px;
+  width: 40px;
+  height: 40px;
+  padding: 0;
   display: flex;
   align-items: center;
   justify-content: center;
-  background: rgba(0, 0, 0, 0.45);
-  backdrop-filter: blur(6px);
-  transition: background 0.15s ease;
-}
-.vhn-modal-close:hover {
-  background: rgba(255, 255, 255, 0.2);
-}
-.vhn-modal-close svg {
-  width: 16px;
-  height: 16px;
-  stroke: #fff;
-  stroke-width: 2;
-  stroke-linecap: round;
-  fill: none;
+  background: rgba(0, 0, 0, 0.7);
+  color: #fff;
+  font: inherit;
+  font-size: 16px;
+  font-weight: 700;
+  line-height: 1;
 }
 
 /* ----- hcker.news settings-panel integration ----- */
@@ -869,6 +880,14 @@ html.vhn-header-static .settings-panel {
   position: relative !important;
   top: auto !important;
 }
+/* hcker.news columns-auto widens #container to 98%; the settings header's
+   feed occlusion overhangs the container on both sides and produces a slight
+   page-wide horizontal scroll. Keep the occlusion inside the panel when any
+   multi-column layout is active. */
+body:not(.columns-1) .settings-feed-occlusion {
+  inset-inline: 0;
+}
+
 html.vhn-header-static #settings-sticky-trigger {
   display: none !important;
 }
