@@ -165,20 +165,28 @@
       preview.appendChild(meta);
       wrap._preview = preview; // appended after the frame below
 
-      // Keep the floating card inside the viewport when the thumbnail is near
-      // the bottom edge. Visibility:hidden still participates in layout, so
-      // its rendered height is available before opening it.
-      const positionPreviewVertically = () => {
-        const previewHeight = preview.getBoundingClientRect().height;
-        const thumbTop = wrap.getBoundingClientRect().top;
+      // Keep the floating card inside the viewport. The open class is set
+      // before measuring so the card has its real box (hidden cards collapse
+      // to zero width).
+      const positionPreview = () => {
+        const rect = preview.getBoundingClientRect();
+        const thumb = wrap.getBoundingClientRect();
         wrap.classList.toggle(
           'vhn-preview-flip-y',
-          previewHeight > 0 && thumbTop + previewHeight > window.innerHeight
+          rect.height > 0 && thumb.top + rect.height > window.innerHeight
+        );
+        // A left-positioned card opens to the right; near the right edge
+        // (more likely in a multi-column feed) flip it to the left.
+        wrap.classList.toggle(
+          'vhn-preview-flip-x',
+          settings.imagePosition === 'left' &&
+            rect.height > 0 &&
+            rect.right > window.innerWidth - 4
         );
       };
       pimg.addEventListener('load', () => {
         if (wrap.classList.contains('vhn-preview-open')) {
-          positionPreviewVertically();
+          positionPreview();
         }
       });
 
@@ -186,9 +194,9 @@
       // under a stationary cursor during refresh. It opens only after the
       // pointer has moved since this thumb was created and then entered it.
       wrap.addEventListener('mouseenter', () => {
-        if (lastPointerMoveAt > createdAt) {
-          positionPreviewVertically();
+        if (settings.showHoverPreview && lastPointerMoveAt > createdAt) {
           wrap.classList.add('vhn-preview-open');
+          positionPreview();
         }
       });
       wrap.addEventListener('mouseleave', () => {
@@ -537,138 +545,137 @@
   }
 
   // ---------------------------------------------------------------- lightbox
-  // Pan & zoom viewer ported from svelte-image-viewer's interaction model:
-  // drag to pan, scroll to zoom, pinch-to-zoom, double-click to reset.
-  // Smooth animation via requestAnimationFrame + lerp.
-  let modalEl = null;
-  let modalImg = null;
-  let modalStage = null;
-  let animFrame = null;
+  // Full-screen picture viewer ported from learntube's image-viewer:
+  // drag to pan, wheel or pinch to zoom, double-click to toggle,
+  // click beside the picture to close. Smooth easing towards the target.
+  var modalEl = null;
+  var modalImg = null;
+  var modalStage = null;
+  var animFrame = null;
+  var MIN_SCALE = 0.05;
+  var MAX_SCALE = 8;
+  var EASE = 0.18;
 
-  // Animated state (lerped towards targets each frame).
-  let ax = 0, ay = 0, as = 1;
-  // Target state.
-  let tx = 0, ty = 0, ts = 1;
-  const LERP = 0.18;
+  // Target view and the view currently painted (eased towards target).
+  var target = { x: 0, y: 0, scale: 1 };
+  var shown = { x: 0, y: 0, scale: 1 };
 
   function clamp(v, lo, hi) { return v < lo ? lo : v > hi ? hi : v; }
 
+  // Zoom so the point (px, py), measured from the stage's centre, keeps the
+  // same spot of the image.
+  function zoomAt(view, px, py, scale) {
+    var next = clamp(scale, MIN_SCALE, MAX_SCALE);
+    var ratio = next / view.scale;
+    return { x: px - (px - view.x) * ratio, y: py - (py - view.y) * ratio, scale: next };
+  }
+
+  function fitScale(stageBox, image) {
+    return clamp(
+      Math.min(stageBox.width / image.width, stageBox.height / image.height) * 0.92,
+      MIN_SCALE,
+      MAX_SCALE
+    );
+  }
+
   function updateTransform() {
     if (modalImg) {
-      modalImg.style.transform = 'translate(' + ax + 'px,' + ay + 'px) scale(' + as + ')';
+      modalImg.style.transform =
+        'translate(' + shown.x + 'px, ' + shown.y + 'px) scale(' + shown.scale + ')';
     }
   }
 
   function animLoop() {
-    let dirty = false;
-    if (Math.abs(ax - tx) > 0.05) { ax += (tx - ax) * LERP; dirty = true; } else { ax = tx; }
-    if (Math.abs(ay - ty) > 0.05) { ay += (ty - ay) * LERP; dirty = true; } else { ay = ty; }
-    if (Math.abs(as - ts) > 0.001) { as += (ts - as) * LERP; dirty = true; } else { as = ts; }
+    var reduce = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    var ease = reduce ? 1 : EASE;
+    var moving = false;
+    [['x', 0.05], ['y', 0.05], ['scale', 0.001]].forEach(function(pair) {
+      var key = pair[0], near = pair[1];
+      var gap = target[key] - shown[key];
+      if (Math.abs(gap) > near) { shown[key] += gap * ease; moving = true; }
+      else { shown[key] = target[key]; }
+    });
     updateTransform();
-    if (dirty) animFrame = requestAnimationFrame(animLoop);
-    else animFrame = null;
+    animFrame = moving ? requestAnimationFrame(animLoop) : 0;
   }
 
-  function startAnim() { if (!animFrame) animFrame = requestAnimationFrame(animLoop); }
+  function go(view) {
+    target = view;
+    if (!animFrame) animFrame = requestAnimationFrame(animLoop);
+  }
 
-  // Scale-to-fit: compute scale so the image fits inside the stage.
-  function scaleToFit() {
+  function fit() {
     if (!modalImg || !modalStage || !modalImg.naturalWidth) return;
-    const sw = modalStage.clientWidth;
-    const sh = modalStage.clientHeight;
-    const iw = modalImg.naturalWidth;
-    const ih = modalImg.naturalHeight;
-    ts = clamp(Math.min(sw / iw, sh / ih) * 0.92, 0.05, 8);
-    tx = 0; ty = 0;
-    startAnim();
+    go({
+      x: 0,
+      y: 0,
+      scale: fitScale(modalStage.getBoundingClientRect(), {
+        width: modalImg.naturalWidth,
+        height: modalImg.naturalHeight,
+      }),
+    });
   }
 
-  // --- Pan & zoom interaction (ported from svelte-image-viewer) ---
-  const pointers = new Map();
-  let panInitX = 0, panInitY = 0, panBaseX = 0, panBaseY = 0;
-  let pinchDist0 = 0, pinchScale0 = 1, pinchCX = 0, pinchCY = 0;
-  let didDrag = false; // true once pointer moves >3px — suppresses click-to-close
-  let ptrDownX = 0, ptrDownY = 0; // initial pointer position for click detection
+  // A screen point, measured from the stage's centre.
+  function stagePoint(clientX, clientY) {
+    var box = modalStage.getBoundingClientRect();
+    return [clientX - box.left - box.width / 2, clientY - box.top - box.height / 2];
+  }
 
-  function ptrDist(a, b) { return Math.hypot(b.clientX - a.clientX, b.clientY - a.clientY); }
-  function ptrMid(a, b) { return [(a.clientX + b.clientX) / 2, (a.clientY + b.clientY) / 2]; }
+  function zoomBy(factor, px, py) {
+    go(zoomAt(target, px || 0, py || 0, target.scale * factor));
+  }
 
-  // Check if a screen coordinate is over the rendered image (accounting for transform).
-  function hitTestImage(sx, sy) {
-    if (!modalImg || !modalStage || !modalImg.naturalWidth) return false;
-    var r = modalStage.getBoundingClientRect();
-    var iw = modalImg.naturalWidth * as;
-    var ih = modalImg.naturalHeight * as;
-    var cx = r.left + r.width * 0.5 + ax;
-    var cy = r.top + r.height * 0.5 + ay;
-    return sx >= cx - iw / 2 && sx <= cx + iw / 2 && sy >= cy - ih / 2 && sy <= cy + ih / 2;
+  var pointers = new Map();
+  var dragged = false;
+  var downOnImage = false;
+
+  function middle() {
+    var list = Array.from(pointers.values());
+    var a = list[0], b = list[1] || a;
+    return { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2, gap: Math.hypot(b.x - a.x, b.y - a.y) };
   }
 
   function onPtrDown(e) {
     if (!modalEl || !modalEl.classList.contains('vhn-open')) return;
-    if (e.target.closest('.vhn-modal-bar, .vhn-modal-close')) return;
     e.preventDefault();
-    pointers.set(e.pointerId, e);
     modalStage.setPointerCapture(e.pointerId);
-    didDrag = false;
-    ptrDownX = e.clientX; ptrDownY = e.clientY;
-
-    if (pointers.size === 1) {
-      panBaseX = tx; panBaseY = ty;
-      panInitX = e.clientX; panInitY = e.clientY;
-      modalEl.classList.add('vhn-dragging');
-    } else if (pointers.size === 2) {
-      const [p1, p2] = Array.from(pointers.values());
-      pinchDist0 = ptrDist(p1, p2);
-      pinchScale0 = ts;
-      panBaseX = tx; panBaseY = ty;
-      [panInitX, panInitY] = ptrMid(p1, p2);
-      const r = modalStage.getBoundingClientRect();
-      pinchCX = (panInitX - r.left - r.width * 0.5 - panBaseX) / pinchScale0;
-      pinchCY = (panInitY - r.top - r.height * 0.5 - panBaseY) / pinchScale0;
+    if (!pointers.size) {
+      dragged = false;
+      var box = modalImg.getBoundingClientRect();
+      downOnImage =
+        e.clientX >= box.left && e.clientX <= box.right &&
+        e.clientY >= box.top && e.clientY <= box.bottom;
     }
+    pointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
   }
 
   function onPtrMove(e) {
-    if (!pointers.has(e.pointerId)) return;
+    var last = pointers.get(e.pointerId);
+    if (!last) return;
     e.preventDefault();
-    pointers.set(e.pointerId, e);
-    if (!didDrag && pointers.size === 1) {
-      const dx = e.clientX - panInitX, dy = e.clientY - panInitY;
-      if (dx * dx + dy * dy > 9) didDrag = true; // >3px threshold
+    var before = middle();
+    pointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+    var after = middle();
+    if (pointers.size > 1 || Math.hypot(e.clientX - last.x, e.clientY - last.y) > 0) {
+      dragged = true;
     }
-
-    if (pointers.size === 1) {
-      const dx = e.clientX - panInitX;
-      const dy = e.clientY - panInitY;
-      tx = panBaseX + dx; ty = panBaseY + dy;
-      startAnim();
-    } else if (pointers.size === 2) {
-      didDrag = true; // pinch gesture — never close
-      const [p1, p2] = Array.from(pointers.values());
-      const d = ptrDist(p1, p2);
-      const ratio = d / pinchDist0;
-      ts = clamp(pinchScale0 * ratio, 0.05, 8);
-      const [mx, my] = ptrMid(p1, p2);
-      const r = modalStage.getBoundingClientRect();
-      tx = mx - r.left - r.width * 0.5 - ts * pinchCX;
-      ty = my - r.top - r.height * 0.5 - ts * pinchCY;
-      startAnim();
+    var view = target;
+    if (before.gap > 0 && after.gap > 0) {
+      var p = stagePoint(before.x, before.y);
+      view = zoomAt(target, p[0], p[1], target.scale * after.gap / before.gap);
     }
+    go({
+      x: view.x + after.x - before.x,
+      y: view.y + after.y - before.y,
+      scale: view.scale,
+    });
   }
 
   function onPtrUp(e) {
-    if (!pointers.has(e.pointerId)) return;
-    e.preventDefault();
-    pointers.delete(e.pointerId);
-    try { modalStage.releasePointerCapture(e.pointerId); } catch (_) {}
-    if (pointers.size === 0) {
-      modalEl.classList.remove('vhn-dragging');
-      if (!didDrag && !hitTestImage(ptrDownX, ptrDownY)) closeModal(); // click on empty space = close
-    } else if (pointers.size === 1) {
-      const p = Array.from(pointers.values())[0];
-      panBaseX = tx; panBaseY = ty;
-      panInitX = p.clientX; panInitY = p.clientY;
+    if (!pointers.delete(e.pointerId)) return;
+    if (pointers.size === 0 && !dragged && !downOnImage && e.type === 'pointerup') {
+      closeModal();
     }
   }
 
@@ -676,45 +683,46 @@
     if (!modalEl || !modalEl.classList.contains('vhn-open')) return;
     if (e.target.closest('.vhn-modal-bar')) return;
     e.preventDefault();
-    const delta = -e.deltaY;
-    const factor = 1 + delta / 500;
-    const ns = clamp(ts * factor, 0.05, 8);
-    const adj = ns / ts;
-    const r2 = modalStage.getBoundingClientRect();
-    const cx = e.clientX - r2.left - r2.width * 0.5;
-    const cy = e.clientY - r2.top - r2.height * 0.5;
-    tx = cx - adj * (cx - tx);
-    ty = cy - adj * (cy - ty);
-    ts = ns;
-    startAnim();
+    var p = stagePoint(e.clientX, e.clientY);
+    zoomBy(Math.exp(-e.deltaY * 0.0015), p[0], p[1]);
   }
 
   function onDblClick(e) {
     if (!modalEl || !modalEl.classList.contains('vhn-open')) return;
     if (e.target.closest('.vhn-modal-bar, .vhn-modal-close')) return;
     e.preventDefault();
-    // If already zoomed in (>1.2x), reset to fit. Otherwise zoom to 2x at click point.
-    if (as > 1.2) {
-      scaleToFit();
+    if (target.scale > 1.2) {
+      fit();
     } else {
-      const r = modalStage.getBoundingClientRect();
-      const cx = e.clientX - r.left - r.width * 0.5;
-      const cy = e.clientY - r.top - r.height * 0.5;
-      ts = clamp(ts * 2.5, 0.05, 8);
-      const adj2 = ts / as;
-      tx = cx - adj2 * (cx - tx);
-      ty = cy - adj2 * (cy - ty);
-      startAnim();
+      var p = stagePoint(e.clientX, e.clientY);
+      go(zoomAt(target, p[0], p[1], 2));
     }
+  }
+
+  function onModalKeydown(e) {
+    if (e.key === '+' || e.key === '=') zoomBy(1.25);
+    else if (e.key === '-') zoomBy(0.8);
+    else if (e.key === '0') fit();
+    else return;
+    e.preventDefault();
+  }
+
+  function cleanupModal() {
+    if (modalEl) modalEl.classList.remove('vhn-open');
+    pointers.clear();
+    dragged = false;
+    downOnImage = false;
+    if (animFrame) { cancelAnimationFrame(animFrame); animFrame = 0; }
   }
 
   function ensureModal() {
     if (modalEl) return modalEl;
-    modalEl = document.createElement('div');
+    modalEl = document.createElement('dialog');
     modalEl.className = 'vhn-modal';
+    modalEl.setAttribute('aria-label', 'Picture viewer');
     modalEl.innerHTML =
-      '<button type="button" class="vhn-modal-close" aria-label="Close"><svg viewBox="0 0 24 24"><line x1="6" y1="6" x2="18" y2="18"/><line x1="18" y1="6" x2="6" y2="18"/></svg></button>' +
-      '<div class="vhn-modal-stage"><img class="vhn-modal-img" alt="" /></div>' +
+      '<button type="button" class="vhn-modal-close" aria-label="Close picture" title="Close picture">\u2715</button>' +
+      '<div class="vhn-modal-stage"><img class="vhn-modal-img" alt="" draggable="false" referrerpolicy="no-referrer" /></div>' +
       '<div class="vhn-modal-bar">' +
       '<span class="vhn-modal-info">' +
       '<img class="vhn-favicon vhn-modal-favicon" alt="" />' +
@@ -723,40 +731,45 @@
       '<span class="vhn-modal-desc"></span>' +
       '</span>' +
       '</span>' +
-      '<span class="vhn-modal-zoom">' +
-      '<button type="button" class="vhn-zoom-btn" data-zoom="in" aria-label="Zoom in" title="Zoom in"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><line x1="11" y1="8" x2="11" y2="14"/><line x1="8" y1="11" x2="14" y2="11"/><line x1="20" y1="20" x2="16.5" y2="16.5"/></svg></button>' +
-      '<button type="button" class="vhn-zoom-btn" data-zoom="out" aria-label="Zoom out" title="Zoom out"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><line x1="8" y1="11" x2="14" y2="11"/><line x1="20" y1="20" x2="16.5" y2="16.5"/></svg></button>' +
-      '<button type="button" class="vhn-zoom-btn" data-zoom="actual" aria-label="Actual size (1:1)" title="Actual size (1:1)"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><circle cx="12" cy="12" r="9"/></svg></button>' +
-      '<button type="button" class="vhn-zoom-btn" data-zoom="fit" aria-label="Fit to screen" title="Fit to screen"><svg viewBox="0 0 24 24"><path d="M4 9V4h5"/><path d="M20 15v5h-5"/><path d="M4 15v5h5"/><path d="M20 9V4h-5"/></svg></button>' +
+      '<span class="vhn-modal-keys">' +
+      '<button type="button" class="vhn-zoom-btn" data-zoom="in" aria-label="Zoom in" title="Zoom in">+</button>' +
+      '<button type="button" class="vhn-zoom-btn" data-zoom="out" aria-label="Zoom out" title="Zoom out">\u2212</button>' +
+      '<button type="button" class="vhn-zoom-btn" data-zoom="actual" aria-label="Actual size (1:1)" title="Actual size (1:1)">1:1</button>' +
+      '<button type="button" class="vhn-zoom-btn" data-zoom="fit" aria-label="Fit to screen" title="Fit to screen">Fit</button>' +
       '</span>' +
       '</div>';
 
     modalStage = modalEl.querySelector('.vhn-modal-stage');
     modalImg = modalEl.querySelector('.vhn-modal-img');
 
-    // Close button
     modalEl.querySelector('.vhn-modal-close').addEventListener('click', closeModal);
-
-    // Zoom buttons
     modalEl.querySelectorAll('.vhn-zoom-btn').forEach(function(btn) {
       btn.addEventListener('click', function(ev) {
         ev.stopPropagation();
         var action = btn.getAttribute('data-zoom');
-        if (action === 'fit') { scaleToFit(); }
-        else if (action === 'actual') { ts = 1; tx = 0; ty = 0; startAnim(); }
-        else if (action === 'in') { ts = clamp(ts * 1.5, 0.05, 8); startAnim(); }
-        else if (action === 'out') { ts = clamp(ts / 1.5, 0.05, 8); startAnim(); }
+        if (action === 'fit') fit();
+        else if (action === 'actual') go({ x: 0, y: 0, scale: 1 });
+        else if (action === 'in') zoomBy(1.25);
+        else if (action === 'out') zoomBy(0.8);
       });
     });
 
-    // Pan & zoom events on the stage
     modalStage.addEventListener('pointerdown', onPtrDown);
     modalStage.addEventListener('pointermove', onPtrMove);
     modalStage.addEventListener('pointerup', onPtrUp);
     modalStage.addEventListener('pointercancel', onPtrUp);
-    modalStage.addEventListener('pointerleave', onPtrUp);
     modalStage.addEventListener('wheel', onWheel, { passive: false });
     modalStage.addEventListener('dblclick', onDblClick);
+    modalEl.addEventListener('keydown', onModalKeydown);
+    modalEl.addEventListener('cancel', function(ev) {
+      ev.preventDefault();
+      closeModal();
+    });
+    modalEl.addEventListener('close', cleanupModal);
+
+    window.addEventListener('resize', function() {
+      if (modalEl && modalEl.classList.contains('vhn-open')) fit();
+    });
 
     document.body.appendChild(modalEl);
     return modalEl;
@@ -764,11 +777,13 @@
 
   function openModal(entry) {
     var el = ensureModal();
-    el.querySelector('.vhn-modal-img').src = entry.image_url;
+    modalImg.classList.remove('vhn-ready');
+    modalImg.alt = entry.title || '';
     var titleEl = el.querySelector('.vhn-modal-title');
     titleEl.textContent = entry.title || '';
     titleEl.href = entry.url || '#';
     el.querySelector('.vhn-modal-desc').textContent = entry.description || '';
+    el.setAttribute('aria-label', entry.title || 'Picture viewer');
 
     var fav = el.querySelector('.vhn-modal-favicon');
     if (entry.favicon) {
@@ -780,34 +795,47 @@
       fav.style.display = 'none';
     }
 
-    // Reset viewer state (no animation — snap)
-    ax = 0; ay = 0; as = 1;
-    tx = 0; ty = 0; ts = 1;
+    // Reset viewer state (no animation — snap).
+    target = { x: 0, y: 0, scale: 1 };
+    shown = { x: 0, y: 0, scale: 1 };
+    if (animFrame) { cancelAnimationFrame(animFrame); animFrame = 0; }
     updateTransform();
+    pointers.clear();
+    dragged = false;
+    downOnImage = false;
+
+    function onLoad() {
+      if (!modalImg.naturalWidth || !modalStage) return;
+      target = {
+        x: 0,
+        y: 0,
+        scale: fitScale(modalStage.getBoundingClientRect(), {
+          width: modalImg.naturalWidth,
+          height: modalImg.naturalHeight,
+        }),
+      };
+      shown = { x: target.x, y: target.y, scale: target.scale };
+      updateTransform();
+      modalImg.classList.add('vhn-ready');
+    }
+    modalImg.onload = onLoad;
+    modalImg.onerror = function() { modalImg.classList.remove('vhn-ready'); };
+    modalImg.src = entry.image_url;
+    if (modalImg.complete && modalImg.naturalWidth) onLoad();
 
     el.classList.add('vhn-open');
-
-    // Auto-fit only when the image is larger than the stage (with padding).
-    // If it fits at 100% natural size, leave it there — pixel-sharp.
-    function autoFit() {
-      if (!modalImg.naturalWidth || !modalStage) return;
-      var sw = modalStage.clientWidth;
-      var sh = modalStage.clientHeight;
-      if (modalImg.naturalWidth > sw || modalImg.naturalHeight > sh) {
-        scaleToFit();
-      }
-    }
-    if (modalImg.complete && modalImg.naturalWidth) {
-      autoFit();
+    if (typeof el.showModal === 'function') {
+      if (!el.open) el.showModal();
     } else {
-      modalImg.addEventListener('load', autoFit, { once: true });
+      el.setAttribute('open', '');
     }
   }
 
   function closeModal() {
-    if (modalEl) modalEl.classList.remove('vhn-open');
-    pointers.clear();
-    if (animFrame) { cancelAnimationFrame(animFrame); animFrame = null; }
+    if (!modalEl) return;
+    modalEl.classList.remove('vhn-open');
+    if (typeof modalEl.close === 'function' && modalEl.open) modalEl.close();
+    cleanupModal();
   }
 
   // ------------------------------------------------ hcker.news settings panel

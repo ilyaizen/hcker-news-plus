@@ -36,7 +36,7 @@ def _get_feed_enrichment():
 
 HCKER_NEWS_ORIGIN = "https://hcker.news"
 EXTENSION_DIR = Path(__file__).parent / "hcker-news-plus-previews"
-PREVIEW_RUNTIME_VERSION = "20261226-v64"
+PREVIEW_RUNTIME_VERSION = "20261227-v65"
 
 # ── Simple TTL cache for upstream fetches ──────────────────────────────────
 # Avoids re-fetching hcker.news on every single request.  Two-tier TTL:
