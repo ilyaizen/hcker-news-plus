@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import asyncio
+import ipaddress
 import re
 import logging
 import time
@@ -18,8 +19,29 @@ from fastapi.responses import HTMLResponse, Response, RedirectResponse
 
 logger = logging.getLogger(__name__)
 
+# Peers allowed to vouch for a visitor IP via CF-Connecting-IP: loopback, and the
+# Traefik (coolify-proxy) container that forwards Cloudflare traffic to uvicorn.
+TRUSTED_PROXY_PEERS = frozenset({"127.0.0.1", "10.0.1.10"})
+
+
+def client_ip(request: Request) -> str:
+    """Rate-limit key: the visitor's IP instead of the shared proxy peer.
+
+    Cloudflare sets CF-Connecting-IP to the real visitor address. Honor it only from
+    a trusted peer and only when it parses as an IP; otherwise key on the direct peer.
+    """
+    peer = get_remote_address(request)
+    if peer not in TRUSTED_PROXY_PEERS:
+        return peer
+    raw = request.headers.get("cf-connecting-ip", "").strip()
+    try:
+        return str(ipaddress.ip_address(raw))
+    except ValueError:
+        return peer
+
+
 # Shared limiter — imported by main.py to register middleware + exception handler.
-limiter = Limiter(key_func=get_remote_address, default_limits=["200/minute"])
+limiter = Limiter(key_func=client_ip, default_limits=["200/minute"])
 
 # Lazy import to avoid circular dependency at module load
 _feed_enrichment = None
