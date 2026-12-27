@@ -1,3 +1,4 @@
+import httpx
 import pytest
 from datetime import datetime
 
@@ -6,6 +7,7 @@ from sqlalchemy.orm import sessionmaker
 from starlette.requests import Request
 
 import database
+import hcker_proxy
 import main
 from metadata import PLACEHOLDER_IMAGE
 from models import Base, Story
@@ -162,7 +164,9 @@ async def test_get_story_images_empty():
 
 
 def _fake_request(
-    query: str = "", headers: list[tuple[bytes, bytes]] | None = None
+    query: str = "",
+    headers: list[tuple[bytes, bytes]] | None = None,
+    client: tuple[str, int] | None = None,
 ) -> Request:
     scope = {
         "type": "http",
@@ -172,6 +176,7 @@ def _fake_request(
         "path": "/api/story-images",
         "headers": headers or [],
         "query_string": query.encode(),
+        "client": client,
     }
     return Request(scope)
 
@@ -224,3 +229,51 @@ def test_public_base_url_env_override(monkeypatch):
     monkeypatch.setenv("PUBLIC_BASE_URL", "https://example.com/")
 
     assert main.public_base_url(_fake_request()) == "https://example.com"
+
+
+# --- Per-visitor rate limiting -----------------------------------------------
+
+
+@pytest.fixture
+def fresh_limiter():
+    hcker_proxy.limiter.reset()
+    yield
+    hcker_proxy.limiter.reset()
+
+
+async def test_story_images_limit_is_per_visitor(monkeypatch, fresh_limiter):
+    async def fake_get(ids):
+        return {}
+
+    monkeypatch.setattr(main, "get_story_images", fake_get)
+    url = "https://hn.is-ai-good-yet.com/api/story-images?ids=1"
+    async with httpx.AsyncClient(transport=httpx.ASGITransport(app=main.app)) as client:
+        visitor_a = {"CF-Connecting-IP": "198.51.100.10"}
+        for _ in range(30):
+            assert (await client.get(url, headers=visitor_a)).status_code == 200
+        assert (await client.get(url, headers=visitor_a)).status_code == 429
+
+        visitor_b = {"CF-Connecting-IP": "198.51.100.11"}
+        assert (await client.get(url, headers=visitor_b)).status_code == 200
+
+
+def test_client_ip_honors_cf_header_from_trusted_proxy():
+    request = _fake_request(
+        headers=[(b"cf-connecting-ip", b"2001:DB8::1")], client=("10.0.1.10", 443)
+    )
+    assert hcker_proxy.client_ip(request) == "2001:db8::1"
+
+
+def test_client_ip_ignores_cf_header_from_untrusted_peer():
+    request = _fake_request(
+        headers=[(b"cf-connecting-ip", b"198.51.100.10")], client=("203.0.113.7", 443)
+    )
+    assert hcker_proxy.client_ip(request) == "203.0.113.7"
+
+
+@pytest.mark.parametrize("raw", [b"not-an-ip", b"198.51.100.10, 203.0.113.9", b"  "])
+def test_client_ip_falls_back_to_peer_for_invalid_header(raw):
+    request = _fake_request(
+        headers=[(b"cf-connecting-ip", raw)], client=("10.0.1.10", 443)
+    )
+    assert hcker_proxy.client_ip(request) == "10.0.1.10"
