@@ -10,6 +10,7 @@ from __future__ import annotations
 import asyncio
 import time
 
+import metadata
 import metadata.images as images_module
 import metadata.orchestrator as orchestrator_module
 from metadata.images import FAVICON_BUDGET_SECONDS, generate_favicon_composite
@@ -93,7 +94,8 @@ async def test_favicon_after_expired_deadline_respects_its_own_budget(
     )
     monkeypatch.setattr(images_module, "CurlCffiSession", fake_session_factory)
     monkeypatch.setattr(images_module, "FAVICON_BUDGET_SECONDS", 0.2)
-    monkeypatch.setattr(images_module, "IMAGE_DIR", tmp_path)
+    # The composite writes via metadata.IMAGE_DIR, so patch that attribute.
+    monkeypatch.setattr(metadata, "IMAGE_DIR", str(tmp_path))
 
     deadline = time.monotonic() - 1.0  # overall deadline long expired
     start = time.monotonic()
@@ -219,7 +221,8 @@ async def test_favicon_without_deadline_uses_default_budget(
         images_module, "source_domain", lambda url: "example.com"
     )
     monkeypatch.setattr(images_module, "CurlCffiSession", Factory())
-    monkeypatch.setattr(images_module, "IMAGE_DIR", tmp_path)
+    # The composite writes via metadata.IMAGE_DIR, so patch that attribute.
+    monkeypatch.setattr(metadata, "IMAGE_DIR", str(tmp_path))
 
     result = await generate_favicon_composite("https://example.com/story")
     assert result is not None
