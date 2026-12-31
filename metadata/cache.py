@@ -45,7 +45,8 @@ def should_use_cached_metadata(cached: Dict[str, Any] | None) -> bool:
     # locally; otherwise only a real local fallback (non-placeholder) qualifies.
     if cached.get("og_image_url"):
         return True
-    if cached.get("image_url") != PLACEHOLDER_IMAGE:
+    # Same substring rule as the heal scripts and feed enrichment.
+    if "placeholder" not in (cached.get("image_url") or ""):
         return True
     # Placeholder stuck after N attempts — stop retrying to avoid endless re-fetch.
     if cached.get("retries", 0) >= METADATA_MAX_RETRIES:

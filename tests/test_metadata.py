@@ -125,6 +125,18 @@ def test_non_placeholder_metadata_cache_is_reused():
     assert metadata.should_use_cached_metadata(cached) is True
 
 
+def test_legacy_placeholder_variant_cache_is_not_reused():
+    # Heal scripts and feed enrichment match any image_url containing
+    # "placeholder"; the cache check must agree, or such rows are healed
+    # on disk but never refetched from the cache.
+    cached = {
+        "image_url": "/static/images/placeholder-v1.jpg",
+        "description": "Cached before the placeholder asset was renamed.",
+    }
+
+    assert metadata.should_use_cached_metadata(cached) is False
+
+
 def test_resolve_metadata_url_handles_root_relative_images_against_page_url():
     assert (
         metadata.resolve_metadata_url(
