@@ -440,9 +440,11 @@ def test_xs_size_and_left_hckr_metrics_alignment():
         assert page.locator('#story').evaluate(
             "(el) => el.classList.contains('vhn-hckr-left-preview')"
         )
+        # Assert rendered position, not the computed align-self string:
+        # Chromium 161 serializes flex-start as 'flow-start' for this item.
         assert page.locator('.story-metrics-link').evaluate(
-            "(el) => getComputedStyle(el).alignSelf"
-        ) == 'flex-start'
+            "(el) => Math.abs(el.getBoundingClientRect().top - el.closest('.story').getBoundingClientRect().top) < 1"
+        )
 
         page.locator('[data-vhn-position="right"]').click()
         page.wait_for_timeout(200)
