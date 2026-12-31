@@ -440,11 +440,12 @@ async def _fetch_db_stats() -> dict[str, Any]:
                     sa_text(
                         "SELECT"
                         "  COUNT(*) as total,"
-                        "  SUM(CASE WHEN og_image_url IS NOT NULL THEN 1 ELSE 0 END) as has_og,"
-                        "  SUM(CASE WHEN image_url LIKE '%placeholder%' THEN 1 ELSE 0 END) as placeholder,"
-                        "  SUM(CASE WHEN image_url LIKE '%fav-%' THEN 1 ELSE 0 END) as favicon,"
-                        "  SUM(CASE WHEN image_url LIKE '%screenshot%' THEN 1 ELSE 0 END) as screenshot,"
-                        "  SUM(CASE WHEN current_position IS NOT NULL THEN 1 ELSE 0 END) as on_front"
+                        # COALESCE: SUM over zero rows is NULL, which the admin template cannot format.
+                        "  COALESCE(SUM(CASE WHEN og_image_url IS NOT NULL THEN 1 ELSE 0 END), 0) as has_og,"
+                        "  COALESCE(SUM(CASE WHEN image_url LIKE '%placeholder%' THEN 1 ELSE 0 END), 0) as placeholder,"
+                        "  COALESCE(SUM(CASE WHEN image_url LIKE '%fav-%' THEN 1 ELSE 0 END), 0) as favicon,"
+                        "  COALESCE(SUM(CASE WHEN image_url LIKE '%screenshot%' THEN 1 ELSE 0 END), 0) as screenshot,"
+                        "  COALESCE(SUM(CASE WHEN current_position IS NOT NULL THEN 1 ELSE 0 END), 0) as on_front"
                         " FROM stories"
                     )
                 )

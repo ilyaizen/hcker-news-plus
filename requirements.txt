@@ -5,6 +5,7 @@ aiosqlite
 beautifulsoup4
 pydantic
 jinja2
+python-multipart
 pillow
 playwright
 sqlalchemy
